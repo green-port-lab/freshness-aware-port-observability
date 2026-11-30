@@ -3,10 +3,6 @@
 Model, experiments and figures for a temporal-graph approach to the observability of a
 port water area that accounts for the freshness of data at the decision point.
 
-**Related manuscript.** *Freshness-Aware Temporal-Graph Observability for Resilient
-Environmental Monitoring in Smart and Green Ports* (in preparation). A link to the
-published version will be added here once available.
-
 ---
 
 ## What the model does
@@ -46,9 +42,9 @@ Three configurations of participants are compared.
 | Result | Value |
 |---|---|
 | Mean score over the accident interval (60–115 min) | 0.192 (A) / 0.280 (B) / 0.398 (C) |
-| Total duration of Δ-unobservability, control run vs main scenario | 60 / 60 min for A and B; 25 / 45 min for C |
-| Overestimate by the time-aggregated static graph | 0.084 on average, up to 0.215 at 100 min |
-| Overestimate when data freshness is ignored | 0.238 |
+| Time with a critical zone (Z1, Z2) not Δ-observable, 60–115 min: control run / main scenario | A: 60 / 60 min; B: 60 / 60 min; C: 25 / 45 min |
+| Overestimate by the time-aggregated static graph (C) | 0.084 on average, up to 0.215 at 100 min |
+| Overestimate when the data-age constraint is ignored (C) | 0.238 |
 | Interaction of node failures and link degradation | 0.109 (B), 0.082 (C), exactly zero for A |
 | Runtime per step for a 250-node network | 1119 ms (0.37% of the 5-min time step) |
 
@@ -61,11 +57,11 @@ the control center.
 ```
 model/            the model and the computational experiments
   observability.py  directed links, latency, earliest arrival, score, criticality
-  experiments.py    regenerates every published table and check
+  experiments.py    regenerates every result table and check
   counterexample.py stationary network where the static graph overstates the score
 figures/          generated figures, 600 dpi
   sources/          scripts that build them
-results/          generated CSV files behind the published tables
+results/          generated CSV files with the result tables
 ```
 
 ## Requirements
@@ -91,16 +87,16 @@ python figures/sources/figures2.py  # ablation, sensitivity, scalability, critic
 separation of the freshness and credibility contributions, the static-graph gap, the
 factorial failure analysis, two sensitivity studies, the control run, the buffer-size
 statistics, the spatial-quantization check, the robustness of the headline results to
-the time step (Appendix B of the paper, base step 5 min versus 1 min), and the
+the time step (base step 5 min versus 1 min), and the
 scalability test.
 
 ### Determinism
 
-The model is fully deterministic: no random number generation, no external data, no
-wall-clock dependence. The only random component is the generator of the synthetic
-networks used in the scalability test, and it uses a fixed seed of zero. Any run on any
+The port scenario is fully deterministic: no random number generation, no external data,
+no wall-clock dependence. The only random component in the repository is the generator of
+the synthetic networks used in the scalability test, and it uses a fixed seed of zero. Any run on any
 machine yields identical values; only the timings differ.
-The file `results/scalability.csv` holds the timings reported in Table 10 of the paper;
+The file `results/scalability.csv` holds the reference timings;
 re-running `model/experiments.py` overwrites it with timings from your own machine, which
 will differ, while all edge counts and every other result stay identical.
 
@@ -108,11 +104,14 @@ will differ, while all edge counts and every other result stay identical.
 
 The control run disables the node failures (gateway R1 and buoy S1) and the link
 degradation, while keeping the spill, its spread and the worker evacuation, which are
-defined by routes and not by flags. Run the following from the `model/` directory.
+defined by routes and not by flags. `experiments.py` performs this run and writes
+`results/control_run.csv`. To repeat it interactively, run the following from the
+`model/` directory.
 
 ```python
-from observability import FLAGS
+from observability import FLAGS, run
 FLAGS.update(jam=False, destroy=False)
+O, age, first_seen = run("C")
 ```
 
 With this setting the time during which at least one critical zone (Z1, Z2) is not
@@ -132,7 +131,7 @@ Intel Xeon Processor @ 2.10 GHz. No parallelization, no optimization of data str
 
 ## The scenario
 
-An accident during a storm at a petroleum and vegetable oil terminal. In the manuscript the parameters are
+An accident during a storm at a petroleum and vegetable oil terminal. The parameters are
 grouped by origin into technical, operational, and assumed, and the assumed ones are
 covered by the sensitivity analysis.
 
@@ -150,17 +149,16 @@ portable radios and visual observation of the nearby zones.
 **Events.** At 60 min a pipeline ruptures at the berth and oil enters zone Z1. The
 terminal section is de-energized, so gateway R1 goes down; buoy S1 is torn from its
 mooring by the storm. The slick advances one zone every 15 min and is contained by booms
-two zones out. From 60 to 120 min link conditions are degraded (κ = 0.5). Workers W1 and
+two zones out. From 60 to 120 min link conditions are degraded: communication ranges are halved (κ = 0.5). Workers W1 and
 W2 are evacuated from 65 min and return at 100 and 105 min.
 
 Time step δ = 5 min, horizon 180 min.
 
 ## How to cite
 
-If you use this code or these results, please cite the related manuscript. Full
-bibliographic details will be added here once it is published. Until then, please cite
-the repository itself using the metadata in `CITATION.cff` (GitHub shows it under
-"Cite this repository"), including the release tag of the version you used.
+If you use this code or these results, please cite the repository using the metadata in
+`CITATION.cff` (GitHub shows it under "Cite this repository"), including the release tag
+of the version you used.
 
 ## Licenses
 
